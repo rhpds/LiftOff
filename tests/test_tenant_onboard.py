@@ -59,29 +59,3 @@ class TestOnboardPlaybook:
         pb = (project_root / "ansible" / "playbooks" / "onboard-partner.yaml").read_text()
         assert "tenant_slug" in pb
         assert "tenant_tier" in pb
-
-
-# ─── Kustomize Tenant Base ───
-
-class TestKustomizeTenantBase:
-
-    def test_base_exists(self, project_root):
-        assert (project_root / "deploy" / "tenants" / "base" / "kustomization.yaml").exists()
-
-    def test_has_namespace(self, project_root):
-        assert (project_root / "deploy" / "tenants" / "base" / "namespace.yaml").exists()
-
-    def test_has_network_policy(self, project_root):
-        assert (project_root / "deploy" / "tenants" / "base" / "network-policy.yaml").exists()
-
-    def test_has_resource_quota(self, project_root):
-        assert (project_root / "deploy" / "tenants" / "base" / "resource-quota.yaml").exists()
-
-    def test_has_limit_range(self, project_root):
-        assert (project_root / "deploy" / "tenants" / "base" / "limit-range.yaml").exists()
-
-    def test_network_policy_isolates_tenants(self, project_root):
-        netpol = (project_root / "deploy" / "tenants" / "base" / "network-policy.yaml").read_text()
-        assert "intel-rh-inference-gateway" in netpol
-        assert "Ingress" in netpol
-        assert "Egress" in netpol

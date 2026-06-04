@@ -1,0 +1,178 @@
+# LiftOff Provisioning Engine — Validation Matrix
+
+stage_1_tiered_provisioning:
+  catalog_structure:
+    pilot_common_yaml:
+      description: "Pilot common.yaml exists with valid YAML"
+      points: 10
+      required: true
+    pilot_stage_files:
+      description: "Pilot has dev/test/prod.yaml and description.adoc"
+      points: 5
+      required: true
+    dedicated_common_yaml:
+      description: "Dedicated common.yaml exists with valid YAML"
+      points: 10
+      required: true
+    dedicated_stage_files:
+      description: "Dedicated has dev/test/prod.yaml and description.adoc"
+      points: 5
+      required: true
+    no_invented_meta_keys:
+      description: "No __meta__ keys absent from tenant reference"
+      points: 10
+      required: true
+
+  label_uniqueness:
+    unique_namespace_suffixes:
+      description: "Each tier has distinct namespace suffix"
+      points: 15
+      required: true
+    unique_sandbox_lab_labels:
+      description: "Dedicated uses separate lab label"
+      points: 10
+      required: true
+    tier_var_set:
+      description: "Each catalog item sets intel_rh_inference_tier"
+      points: 10
+      required: true
+
+  pilot_tier:
+    minimal_workloads:
+      description: "Pilot deploys only namespace + litellm_virtual_keys"
+      points: 10
+      required: true
+    minimal_quotas:
+      description: "Pilot quota <= 2 CPU, 4Gi memory"
+      points: 5
+      required: true
+    no_hf_token_secret:
+      description: "Pilot does not include HF token secret"
+      points: 5
+      required: true
+    full_model_list:
+      description: "Pilot LiteLLM key includes all models"
+      points: 5
+      required: true
+
+  partner_tier:
+    full_workloads:
+      description: "Partner has 5 workloads"
+      points: 5
+      required: true
+    tier_label:
+      description: "Partner sets tier: partner"
+      points: 5
+      required: true
+
+  dedicated_tier:
+    cpu_inference_workload:
+      description: "Dedicated includes cpu_inference workload"
+      points: 15
+      required: true
+    local_cpu_backend_enabled:
+      description: "local_cpu_backend: true"
+      points: 10
+      required: true
+    larger_quotas:
+      description: "Quota >= 40 CPU, 64Gi memory"
+      points: 5
+      required: true
+    gpu_only_litellm:
+      description: "LiteLLM models exclude CPU models"
+      points: 5
+      required: true
+    admins_only_access:
+      description: "Uses admins-only access restriction"
+      points: 5
+      required: true
+    dedicated_namespace:
+      description: "Namespace uses -dedicated suffix"
+      points: 5
+      required: true
+
+# Stage 1 Passing Threshold: 90% of total points
+
+stage_2_cpu_inference_role:
+  role_structure:
+    role_exists:
+      description: "Role exists in collection"
+      points: 10
+      required: true
+    defaults_defined:
+      description: "Defaults define image, model, resources, port"
+      points: 10
+      required: true
+    meta_defined:
+      description: "Meta has galaxy_info"
+      points: 5
+      required: true
+
+  task_files:
+    pre_workload:
+      description: "Validates namespace exists"
+      points: 5
+      required: true
+    workload:
+      description: "Creates PVC, Deployment, Service"
+      points: 15
+      required: true
+    post_workload:
+      description: "Prints endpoint info"
+      points: 5
+      required: true
+    remove_workload:
+      description: "Deletes resources"
+      points: 10
+      required: true
+
+  templates:
+    deployment_template:
+      description: "Deployment with security, probes, resources"
+      points: 15
+      required: true
+    service_template:
+      description: "ClusterIP service"
+      points: 5
+      required: true
+    pvc_template:
+      description: "PVC with configurable storage"
+      points: 5
+      required: true
+
+  security:
+    non_root:
+      description: "runAsNonRoot in deployment"
+      points: 10
+      required: true
+    no_privilege_escalation:
+      description: "allowPrivilegeEscalation: false"
+      points: 5
+      required: true
+    seccomp_profile:
+      description: "seccompProfile RuntimeDefault"
+      points: 5
+      required: true
+
+  gateway_integration:
+    configmap_conditional:
+      description: "ConfigMap has local-cpu Jinja conditional"
+      points: 15
+      required: true
+    local_cpu_backend_block:
+      description: "local-cpu backend defined in template"
+      points: 10
+      required: true
+    defaults_have_local_cpu:
+      description: "Demo role defaults include local_cpu_backend var"
+      points: 5
+      required: true
+
+  collection:
+    galaxy_version_bumped:
+      description: "galaxy.yml >= 0.2.0"
+      points: 5
+      required: true
+
+# Stage 2 Passing Threshold: 90% of total points
+# All stages passing threshold: 90% of total points
