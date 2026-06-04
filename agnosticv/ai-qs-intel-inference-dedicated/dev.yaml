@@ -1,0 +1,18 @@
+---
+# Smaller resources for dev
+intel_cpu_inference_cpu_request: "2"
+intel_cpu_inference_cpu_limit: "4"
+intel_cpu_inference_memory_request: "6Gi"
+intel_cpu_inference_memory_limit: "8Gi"
+intel_cpu_inference_model_cache_size: "10Gi"
+
+__meta__:
+  deployer:
+    scm_ref: main
+
+  sandboxes:
+    - kind: OcpSandbox
+      cloud_selector:
+        purpose: dev
+        cloud: cnv-dedicated-shared
+        lab: ai-qs-intel-inference-dedicated

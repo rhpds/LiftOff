@@ -1,0 +1,139 @@
+---
+# -------------------------------------------------------------------
+# --- Catalog Item: AI Quickstart Intel Inference — Pilot (API Key)
+# --- Lightest tier: generates a LiteLLM virtual key for MAAS access.
+# --- No gateway, frontend, or database deployed.
+# -------------------------------------------------------------------
+
+#include /includes/agd-v2-mapping.yaml
+#include /includes/catalog-icon-openshift.yaml
+#include /includes/terms-of-service.yaml
+#include /includes/sandbox-api.yaml
+
+#include /includes/parameters/purpose.yaml
+#include /includes/access-restriction-quickstarts-ai.yaml
+#include /includes/secrets/litemaas-master_api.yaml
+
+# -------------------------------------------------------------------
+# Mandatory Variables
+# -------------------------------------------------------------------
+config: namespace
+cloud_provider: none
+
+# ===================================================================
+# Additional Collections
+# ===================================================================
+tag: main
+requirements_content:
+  collections:
+    - name: https://github.com/agnosticd/namespaced_workloads.git
+      type: git
+      version: "{{ tag }}"
+
+    - name: https://github.com/rhpds/rhpds.litellm_virtual_keys.git
+      type: git
+      version: "{{ tag }}"
+
+# ===================================================================
+# Workloads — minimal: namespace + LiteLLM key only
+# ===================================================================
+workloads:
+  - agnosticd.namespaced_workloads.ocp4_workload_tenant_namespace
+  - rhpds.litellm_virtual_keys.ocp4_workload_litellm_virtual_keys
+
+# ===================================================================
+# Workload: ocp4_workload_tenant_namespace
+# ===================================================================
+ocp4_workload_tenant_namespace_username: "user-{{ guid }}"
+ocp4_workload_tenant_namespace_use_cluster_quota: true
+ocp4_workload_tenant_namespace_suffixes:
+  - suffix: intel-inference-pilot
+
+ocp4_workload_tenant_namespace_default_quota:
+  limits.cpu: "2"
+  requests.cpu: "2"
+  limits.memory: 4Gi
+  requests.memory: 4Gi
+  requests.storage: 5Gi
+
+ocp4_workload_tenant_namespace_default_limit_range:
+  default:
+    cpu: 500m
+    memory: 512Mi
+  defaultRequest:
+    cpu: 100m
+    memory: 128Mi
+
+# -------------------------------------------------------------------
+# Workload: ocp4_workload_litellm_virtual_keys
+# -------------------------------------------------------------------
+ocp4_workload_litellm_virtual_keys_duration: "7d"
+ocp4_workload_litellm_virtual_keys_models:
+  - granite-2b-cpu
+  - deepseek-r1-distill-qwen-14b
+  - phi3-mini-cpu
+  - qwen25-3b-cpu
+  - granite-4-0-h-tiny
+  - codellama-7b-instruct
+  - granite-3-2-8b-instruct
+  - llama-scout-17b
+  - microsoft-phi-4
+  - qwen3-14b
+  - nomic-embed-text-v1-5
+
+# ===================================================================
+# Tier identification
+# ===================================================================
+intel_rh_inference_tier: pilot
+
+# -------------------------------------------------------------------
+# Babylon meta variables
+# -------------------------------------------------------------------
+__meta__:
+  asset_uuid: a1b2c3d4-5e6f-7890-abcd-ef1234567890
+  owners:
+    maintainer:
+      - name: Jonathan Kershaw
+        email: jkershaw@redhat.com
+      - name: Tony Kay
+        email: ankay@redhat.com
+
+  sandbox_api:
+    actions:
+      destroy:
+        catch_all: false
+
+  catalog:
+    display_name: "AI Quickstart Intel Inference — Pilot (API Key)"
+    category: Labs
+    namespace: babylon-catalog-{{ stage | default('?') }}
+    keywords:
+      - ai
+      - intel
+      - inference
+      - maas
+      - litellm
+      - pilot
+    labels:
+      Provider: RHDP
+    reportingLabels:
+      primaryBU: Hybrid_Platforms
+    parameters: []
+
+  deployer:
+    scm_url: https://github.com/agnosticd/agnosticd-v2
+    scm_ref: main
+    execution_environment:
+      image: quay.io/agnosticd/ee-multicloud:chained-2026-02-23
+      pull: missing
+    actions:
+      destroy:
+        disable: false
+      start:
+        disable: true
+      status:
+        disable: true
+      stop:
+        disable: true
+      update:
+        disable: true

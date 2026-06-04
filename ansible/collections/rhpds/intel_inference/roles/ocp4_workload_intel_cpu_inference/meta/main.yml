@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: ocp4_workload_intel_cpu_inference
+  author: Jonathan Kershaw, Tony Kay
+  description: Deploy vLLM CPU inference on Intel Xeon 6 in a tenant namespace
+  company: Red Hat
+  license: Apache-2.0
+  min_ansible_version: "2.14"
+  platforms:
+    - name: EL
+      versions:
+        - "9"
+  galaxy_tags:
+    - openshift
+    - intel
+    - inference
+    - vllm
+    - cpu
+dependencies: []

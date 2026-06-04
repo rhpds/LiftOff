@@ -1,0 +1,21 @@
+
+Lightest-weight access to the Intel-Red Hat AI Inference Platform. Generates a scoped LiteLLM API key for MAAS model access — no cluster resources deployed.
+
+== What You Get
+
+* *LiteLLM Virtual Key* — 7-day scoped API key for the MAAS inference proxy
+* Access to all CPU models (Granite 2B, Phi3 Mini, Qwen 2.5 3B) and GPU models (DeepSeek R1 14B, Llama Scout 17B, Phi-4, Qwen3 14B)
+
+== Use Case
+
+Quick evaluation of Intel-optimized inference models via API. No dashboard, no gateway — just an API key and endpoint URL.
+
+== Example
+
+[source,bash]
+----
+curl -X POST https://litellm-prod.apps.maas.redhatworkshops.io/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_VIRTUAL_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "granite-2b-cpu", "messages": [{"role": "user", "content": "Hello"}]}'
+----

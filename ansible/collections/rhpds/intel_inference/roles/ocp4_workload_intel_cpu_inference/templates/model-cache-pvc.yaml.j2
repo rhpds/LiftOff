@@ -1,0 +1,15 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vllm-cpu-model-cache
+  namespace: "{{ intel_cpu_inference_namespace }}"
+  labels:
+    app: vllm-cpu
+    managed-by: intel-rh-platform
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: "{{ intel_cpu_inference_model_cache_size }}"

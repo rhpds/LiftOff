@@ -1,0 +1,25 @@
+
+Full-featured Intel-Red Hat AI Inference Platform with dedicated CPU inference pods deployed in your tenant namespace. GPU models route through MAAS; CPU models run locally on Intel Xeon 6.
+
+== What Gets Deployed
+
+* *Inference Gateway* -- FastAPI router with hardware-aware routing engine
+* *Dashboard* -- React/PatternFly cockpit with workload demos and visualizations
+* *PostgreSQL* -- Persistence for request logging, tenant management, and audit
+* *LiteLLM Virtual Key* -- Scoped API key for MAAS GPU model access
+* *vLLM CPU Inference* -- Local vLLM instance on Xeon 6 for CPU-class models
+
+== Models Available
+
+=== Local CPU Path (Xeon 6 — in your namespace)
+* TinyLlama 1.1B (local vLLM, ~35 t/s)
+
+=== GPU Path (Gaudi 3 — via MAAS)
+* deepseek-r1-distill-qwen-14b (55 t/s)
+* llama-scout-17b (60 t/s)
+* microsoft-phi-4 (47 t/s)
+* qwen3-14b (37 t/s)
+
+== Use Case
+
+Partners needing dedicated CPU inference capacity without MAAS dependency for small-model workloads, plus access to GPU models via MAAS for large-model tasks.
