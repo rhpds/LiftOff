@@ -1,97 +1,112 @@
-# LiftOff — RHDP Provisioning Engine for AI Demos
+# LiftOff — RHDP & RHAI Provisioning Engine
 
-Multi-tier provisioning engine for deploying AI inference demos on Red Hat Demo Platform (RHDP). Manages the full lifecycle from cluster setup through tenant provisioning via AgnosticD and the OpenShift Sandbox API.
+Provisioning engine for Red Hat Demo Platform (RHDP) and Red Hat AI (RHAI) quickstarts. Manages multi-tenant deployment of AI demos on OpenShift via AgnosticD v2 and the OpenShift Sandbox API.
 
-## Three-Tier Model
+LiftOff provides the AgnosticV catalog items, Ansible roles, and playbooks that the Babylon provisioning pipeline uses to deploy AI demos onto shared clusters. It follows the standard RHDP `quickstart_deploy_via_make` pattern and integrates with MAAS/LiteLLM for model access.
 
-| Tier | What Gets Deployed | Resources | Use Case |
-|------|-------------------|-----------|----------|
-| **Pilot** | LiteLLM API key only | 2 CPU, 4Gi | Quick model evaluation via MAAS |
-| **Partner** | Gateway + Frontend + PostgreSQL | 20 CPU, 32Gi | Full demo with dashboards |
-| **Dedicated** | Partner stack + vLLM CPU pods | 40 CPU, 64Gi | Local inference, no MAAS dependency for CPU |
-
-## Architecture
+## How It Works
 
 ```
 RHDP Babylon Portal
     |
-    |-- Orders "Pilot" ----> Namespace + LiteLLM virtual key
-    |-- Orders "Partner" --> Namespace + Gateway + Frontend + DB (inference via MAAS)
-    +-- Orders "Dedicated" -> Partner stack + local vLLM CPU pods
+    +-- User orders an AI Quickstart
          |
          v
-    Sandbox API matches cloud_selector --> OcpSandbox cluster
+    Sandbox API matches cloud_selector --> shared OcpSandbox cluster
          |
          v
-    AgnosticD v2 runs workloads in order:
-      1. Keycloak user (Partner/Dedicated)
-      2. Tenant namespace with quotas
-      3. LiteLLM virtual key (7-day TTL)
-      4. Inference demo (Gateway + Frontend + DB)
-      5. CPU inference pods (Dedicated only)
-      6. Showroom lab guide (Partner/Dedicated)
+    AgnosticD v2 runs workloads:
+      1. Keycloak user (SSO)
+      2. Tenant namespace (quotas, limits, network policies)
+      3. LiteLLM virtual key (scoped MAAS API key, 7-day TTL)
+      4. App deployment (Helm via make, or custom Ansible role)
+      5. Showroom lab guide
 ```
+
+## Provisioning Tiers
+
+Right-sized resource allocation based on demo requirements (use [CheckSum](https://github.com/rhpds/CheckSum) to determine the correct tier):
+
+| Tier | What Gets Deployed | Resources | When to Use |
+|------|-------------------|-----------|-------------|
+| **Pilot** | LiteLLM API key only | 2 CPU, 4Gi | API-only access to MAAS models |
+| **Partner** | App + frontend + database | 8-20 CPU, 16-32Gi | Standard demo with UI and MAAS inference |
+| **Dedicated** | Partner stack + local inference pods | 20-40+ CPU, 32-64Gi | Demos needing local model serving |
 
 ## Directory Structure
 
 ```
-agnosticv/                          # RHDP catalog items
-  ai-qs-intel-inference-cluster/    # Base cluster (Keycloak, GitOps, OpenShift AI)
-  ai-qs-intel-inference-pilot/      # Tier 1: MAAS API key only
-  ai-qs-intel-inference-tenant/     # Tier 2: Full demo on shared cluster
-  ai-qs-intel-inference-dedicated/  # Tier 3: Demo + local CPU inference
+agnosticv/                              # RHDP catalog items (AgnosticV configs)
+  ai-qs-intel-inference-cluster/        # Base cluster infra (Keycloak, OpenShift AI, GitOps)
+  ai-qs-intel-inference-pilot/          # Tier 1: MAAS API key only
+  ai-qs-intel-inference-tenant/         # Tier 2: Full demo on shared cluster
+  ai-qs-intel-inference-dedicated/      # Tier 3: Demo + local CPU inference
 
 ansible/
-  collections/rhpds/intel_inference/  # Ansible collection (v0.2.0)
-    roles/
-      ocp4_workload_intel_rh_inference_demo/  # Gateway + Frontend + DB
-      ocp4_workload_intel_cpu_inference/      # vLLM CPU pods (Tier 3)
-  roles/tenant_onboard/              # Namespace isolation, quotas, network policies
-  playbooks/                         # deploy-cpu, deploy-gaudi, teardown, etc.
+  collections/rhpds/intel_inference/    # Ansible collection (roles for Intel demo)
+  roles/tenant_onboard/                # Namespace isolation: quotas, limits, network policies
+  playbooks/                           # Operational playbooks (deploy, teardown, health-check)
 ```
 
-## Prerequisites
+## Creating a New AI Quickstart
 
-- RHDP/Babylon access for ordering catalog items
-- OpenShift Sandbox API credentials (for registering clusters)
-- LiteLLM master API key (`litemaas-master_api` secret in AgnosticV includes)
-- HuggingFace token (for Dedicated tier model downloads)
+1. **Scan the demo repo** with CheckSum to determine tier and resource requirements:
+   ```bash
+   checksum plan ~/Documents/my-demo --seats 60
+   ```
 
-## AgnosticV `#include` Directives
+2. **Generate the agnosticv catalog item**:
+   ```bash
+   checksum plan ~/Documents/my-demo --seats 60 \
+     --generate-agnosticv ./agnosticv/ai-qs-my-demo-tenant/ \
+     --repo-url https://github.com/rh-ai-quickstart/my-demo
+   ```
 
-The catalog YAML files reference shared includes managed by the RHDP platform team:
+3. **Review and adjust** the generated `common.yaml` — verify quotas, model list, deploy params
 
+4. **Add a cluster config** if needed (or reuse an existing shared cluster)
+
+5. **Test** via the RHDP dev stage before promoting to prod
+
+## RHDP Integration
+
+### AgnosticV Includes
+
+Catalog items reference shared includes from the AgnosticV platform repo:
 - `#include /includes/sandbox-api.yaml` — Sandbox API registration
-- `#include /includes/secrets/litemaas-master_api.yaml` — LiteLLM admin credentials
-- `#include /includes/access-restriction-*.yaml` — Access control policies
+- `#include /includes/secrets/litemaas-master_api.yaml` — MAAS admin key for virtual key generation
+- `#include /includes/access-restriction-*.yaml` — Access control (quickstarts-ai, admins-only)
+- `#include /includes/parameters/purpose.yaml` — Stage selection (dev/test/prod)
 
-These files live in the AgnosticV includes repository, not in this repo.
+### Sandbox API
 
-## Sandbox Labels
+Clusters register as `OcpSandbox` with cloud selectors. Tenants match via:
+- `cloud: cnv-dedicated-shared` — shared CNV pool
+- `lab: ai-qs-<name>` — pins to a specific quickstart's cluster (for events/prod)
+- `purpose: dev|test|prod` — stage selection
 
-| Tier | Lab Label | Namespace Suffix |
-|------|-----------|-----------------|
-| Cluster | `ai-qs-intel-inference` | (cluster-scoped) |
-| Pilot | `ai-qs-intel-inference` | `intel-inference-pilot` |
-| Partner | `ai-qs-intel-inference` | `intel-inference` |
-| Dedicated | `ai-qs-intel-inference-dedicated` | `intel-inference-dedicated` |
+### MAAS / LiteLLM
 
-Pilot and Partner share the same cluster. Dedicated targets a separate cluster with more CPU capacity.
+Each tenant gets a scoped virtual API key (7-day TTL) via the `rhpds.litellm_virtual_keys` collection. Keys are generated from the MAAS master key at provision time and scoped to only the models the demo needs.
 
 ## Related Projects
 
-- **CheckSum** — Scans demo repos to recommend the right provisioning tier
-- **Intel Demo** — The demo application this engine provisions
-
-Flow: **CheckSum** scans a repo -> recommends tier -> **LiftOff** deploys it.
+- **[CheckSum](https://github.com/rhpds/CheckSum)** — Scans demo repos, recommends provisioning tiers, generates right-sized agnosticv configs
+- **[rh-ai-quickstart](https://github.com/rh-ai-quickstart)** — RHAI quickstart demo repos
+- **[agnosticd-v2](https://github.com/agnosticd/agnosticd-v2)** — AgnosticD provisioning framework
+- **[ai_quickstarts](https://github.com/agnosticd/ai_quickstarts)** — Shared AI quickstart Ansible collection
 
 ## Testing
 
 ```bash
-make test
+make test        # 78 tests
+make test-cov    # with coverage
 ```
 
-54 tests across 3 stages:
-- Stage 1: Tiered provisioning (catalog structure, labels, tier validation)
-- Stage 2: CPU inference role (Ansible role, templates, security)
-- Tenant onboard + playbooks (role structure, playbook validation)
+Tests validate:
+- Catalog item structure, label uniqueness, tier configurations
+- Ansible role structure, task files, security hardening
+- Template rendering with per-tier variables (Jinja2)
+- Variable chain validation (agnosticv → role defaults)
+- Deployment ordering (namespace → litellm → app → inference)
+- Playbook structure and role references
