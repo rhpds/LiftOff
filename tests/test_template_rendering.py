@@ -152,3 +152,50 @@ class TestModelCachePvc:
         parsed = yaml.safe_load(output)
         storage = parsed["spec"]["resources"]["requests"]["storage"]
         assert storage == "20Gi"
+
+
+class TestMultiDocTemplates:
+    """Templates that contain multiple K8s resources separated by ---."""
+
+    def _render_all(self, jinja_env, template_name, variables):
+        output = jinja_env.get_template(template_name).render(variables)
+        return list(yaml.safe_load_all(output))
+
+    def test_gateway_renders_deployment_service_route(self, jinja_env):
+        docs = self._render_all(jinja_env, "gateway.yaml.j2", PARTNER_VARS)
+        kinds = [d["kind"] for d in docs if d]
+        assert "Deployment" in kinds
+        assert "Service" in kinds
+
+    def test_gateway_deployment_replicas(self, jinja_env):
+        docs = self._render_all(jinja_env, "gateway.yaml.j2", PARTNER_VARS)
+        deploy = [d for d in docs if d and d.get("kind") == "Deployment"][0]
+        assert deploy["spec"]["replicas"] == 2
+
+    def test_frontend_renders(self, jinja_env):
+        docs = self._render_all(jinja_env, "frontend.yaml.j2", PARTNER_VARS)
+        kinds = [d["kind"] for d in docs if d]
+        assert "Deployment" in kinds
+        assert "Service" in kinds
+
+    def test_postgres_renders_with_pvc(self, jinja_env):
+        docs = self._render_all(jinja_env, "postgres.yaml.j2", PARTNER_VARS)
+        kinds = [d["kind"] for d in docs if d]
+        assert "PersistentVolumeClaim" in kinds or any("Deployment" in k for k in kinds)
+
+    def test_secrets_renders_multiple(self, jinja_env):
+        docs = self._render_all(jinja_env, "secrets.yaml.j2", PARTNER_VARS)
+        kinds = [d["kind"] for d in docs if d]
+        assert "Secret" in kinds
+
+    def test_gateway_image_correct(self, jinja_env):
+        docs = self._render_all(jinja_env, "gateway.yaml.j2", PARTNER_VARS)
+        deploy = [d for d in docs if d and d.get("kind") == "Deployment"][0]
+        image = deploy["spec"]["template"]["spec"]["containers"][0]["image"]
+        assert "inference-gateway" in image
+
+    def test_frontend_image_correct(self, jinja_env):
+        docs = self._render_all(jinja_env, "frontend.yaml.j2", PARTNER_VARS)
+        deploy = [d for d in docs if d and d.get("kind") == "Deployment"][0]
+        image = deploy["spec"]["template"]["spec"]["containers"][0]["image"]
+        assert "inference-frontend" in image

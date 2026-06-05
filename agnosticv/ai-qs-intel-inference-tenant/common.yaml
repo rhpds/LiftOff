@@ -139,10 +139,11 @@ openshift_cluster_admin_token: "{{ cluster_admin_agnosticd_sa_token }}"
 
 ocp4_workload_showroom_namespace: "{{ ocp4_workload_tenant_keycloak_username }}-showroom"
 ocp4_workload_showroom_content_git_repo: https://github.com/rhpds/red-hat-intel-partnership-demo
-ocp4_workload_showroom_content_git_ref: main
+ocp4_workload_showroom_content_git_repo_ref: main
 ocp4_workload_showroom_content_path: content
 ocp4_workload_showroom_terminal_type: showroom
 ocp4_workload_showroom_terminal_image: quay.io/rhpds/openshift-showroom-terminal-ocp:2026-03-11
+ocp4_workload_showroom_passthrough_user_data: true
 ocp4_workload_showroom_content_ui_config: |
   type: showroom
   default_width: 40
@@ -165,6 +166,9 @@ ocp4_workload_showroom_content_ui_config: |
 # Babylon meta variables
 # -------------------------------------------------------------------
 __meta__:
+  access_control:
+    allow_groups:
+      - rhpds-devs-quickstart-ai
   asset_uuid: be698ed0-6719-483d-b333-d42b92437b76
   owners:
     maintainer:
