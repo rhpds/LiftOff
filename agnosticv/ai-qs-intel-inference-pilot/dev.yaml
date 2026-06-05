@@ -1,4 +1,11 @@
 ---
+# Dev mode: use project-level MAAS key
+intel_rh_inference_per_tenant_keys: false
+
+# Override workloads to skip virtual key generation
+workloads:
+  - agnosticd.namespaced_workloads.ocp4_workload_tenant_namespace
+
 __meta__:
   deployer:
     scm_ref: main

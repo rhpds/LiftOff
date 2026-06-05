@@ -49,6 +49,11 @@ requirements_content:
 # ===================================================================
 # List of workloads to be deployed
 # ===================================================================
+# Workloads list includes per-tenant key generation by default.
+# To use project-level key instead: set intel_rh_inference_per_tenant_keys: false
+# and provide intel_rh_inference_project_api_key in cluster config or dev.yaml.
+# Then remove rhpds.litellm_virtual_keys from workloads and the
+# litemaas-master_api secret include.
 workloads:
   - agnosticd.namespaced_workloads.ocp4_workload_tenant_keycloak_user
   - agnosticd.namespaced_workloads.ocp4_workload_tenant_namespace
@@ -101,12 +106,25 @@ ocp4_workload_tenant_namespace_default_limit_range:
     memory: 256Mi
 
 # -------------------------------------------------------------------
-# Workload: ocp4_workload_litellm_virtual_keys
+# MAAS Key Mode: project-level (default) or per-tenant
+#
+# Project-level key (default):
+#   Set intel_rh_inference_project_api_key in the cluster config
+#   or pass via sandbox propagate_provision_data. All tenants share
+#   the same key. Simpler, no litemaas-master_api dependency.
+#
+# Per-tenant key (opt-in):
+#   Set intel_rh_inference_per_tenant_keys: true
+#   Requires litemaas-master_api secret in AgnosticV includes.
+#   Each tenant gets a scoped 7-day virtual key.
 # -------------------------------------------------------------------
+
+intel_rh_inference_per_tenant_keys: false
 
 intel_inference_llm_model_cpu: granite-2b-cpu
 intel_inference_llm_model_gpu: deepseek-r1-distill-qwen-14b
 
+# Per-tenant key settings (only used when per_tenant_keys: true)
 ocp4_workload_litellm_virtual_keys_duration: "7d"
 ocp4_workload_litellm_virtual_keys_models:
   - "{{ intel_inference_llm_model_cpu }}"
@@ -125,8 +143,8 @@ ocp4_workload_litellm_virtual_keys_models:
 # Workload: ocp4_workload_intel_rh_inference_demo
 # -------------------------------------------------------------------
 intel_rh_inference_namespace: "user-{{ guid }}-intel-inference"
-intel_rh_inference_litellm_api_base: "{{ litellm_api_endpoint }}"
-intel_rh_inference_litellm_api_key: "{{ litellm_virtual_key }}"
+intel_rh_inference_litellm_api_base: "{{ litellm_api_endpoint | default('https://litellm-prod.apps.maas.redhatworkshops.io') }}"
+intel_rh_inference_litellm_api_key: "{{ litellm_virtual_key | default(intel_rh_inference_project_api_key | default('')) }}"
 intel_rh_inference_gateway_image: "quay.io/intel-redhat/inference-gateway:latest"
 intel_rh_inference_frontend_image: "quay.io/intel-redhat/inference-frontend:latest"
 intel_rh_inference_postgres_password: "{{ common_password }}"

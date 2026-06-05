@@ -6,6 +6,17 @@ intel_cpu_inference_memory_request: "6Gi"
 intel_cpu_inference_memory_limit: "8Gi"
 intel_cpu_inference_model_cache_size: "10Gi"
 
+# Dev mode: use project-level MAAS key
+intel_rh_inference_per_tenant_keys: false
+
+# Override workloads to skip virtual key generation
+workloads:
+  - agnosticd.namespaced_workloads.ocp4_workload_tenant_keycloak_user
+  - agnosticd.namespaced_workloads.ocp4_workload_tenant_namespace
+  - rhpds.intel_inference.ocp4_workload_intel_rh_inference_demo
+  - rhpds.intel_inference.ocp4_workload_intel_cpu_inference
+  - agnosticd.showroom.ocp4_workload_showroom
+
 __meta__:
   deployer:
     scm_ref: main

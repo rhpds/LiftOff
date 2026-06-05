@@ -1,6 +1,18 @@
 ---
 ocp4_workload_gitops_bootstrap_health_ignore: true
 
+# Dev mode: use project-level MAAS key (no litemaas-master_api needed)
+# Set intel_rh_inference_project_api_key in your environment or pass
+# via sandbox propagate_provision_data from the cluster config.
+intel_rh_inference_per_tenant_keys: false
+
+# Override workloads to remove virtual key generation in dev
+workloads:
+  - agnosticd.namespaced_workloads.ocp4_workload_tenant_keycloak_user
+  - agnosticd.namespaced_workloads.ocp4_workload_tenant_namespace
+  - rhpds.intel_inference.ocp4_workload_intel_rh_inference_demo
+  - agnosticd.showroom.ocp4_workload_showroom
+
 __meta__:
   deployer:
     scm_ref: main
