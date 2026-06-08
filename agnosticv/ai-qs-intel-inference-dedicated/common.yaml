@@ -116,8 +116,8 @@ ocp4_workload_litellm_virtual_keys_models:
 intel_rh_inference_namespace: "user-{{ guid }}-intel-inference-dedicated"
 intel_rh_inference_litellm_api_base: "{{ litellm_api_endpoint }}"
 intel_rh_inference_litellm_api_key: "{{ litellm_virtual_key }}"
-intel_rh_inference_gateway_image: "quay.io/intel-redhat/inference-gateway:latest"
-intel_rh_inference_frontend_image: "quay.io/intel-redhat/inference-frontend:latest"
+intel_rh_inference_gateway_image: "quay.io/rh-ee-jkershaw/inference-gateway:latest"
+intel_rh_inference_frontend_image: "quay.io/rh-ee-jkershaw/inference-frontend:latest"
 intel_rh_inference_postgres_password: "{{ common_password }}"
 intel_rh_inference_tier: dedicated
 intel_rh_inference_local_cpu_backend: true
@@ -125,7 +125,7 @@ intel_rh_inference_local_cpu_backend: true
 # -------------------------------------------------------------------
 # Workload: ocp4_workload_intel_cpu_inference
 # -------------------------------------------------------------------
-intel_cpu_inference_image: "quay.io/intel-redhat/vllm-cpu:latest"
+intel_cpu_inference_image: "quay.io/rh-ee-jkershaw/vllm-cpu:latest"
 intel_cpu_inference_model: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
 intel_cpu_inference_replicas: 1
 intel_cpu_inference_cpu_request: "4"

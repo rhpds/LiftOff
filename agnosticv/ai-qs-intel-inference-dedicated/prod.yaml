@@ -1,7 +1,7 @@
 ---
-intel_rh_inference_gateway_image: "quay.io/intel-redhat/inference-gateway:v1.0.0"
-intel_rh_inference_frontend_image: "quay.io/intel-redhat/inference-frontend:v1.0.0"
-intel_cpu_inference_image: "quay.io/intel-redhat/vllm-cpu:v1.0.0"
+intel_rh_inference_gateway_image: "quay.io/rh-ee-jkershaw/inference-gateway:v1.0.0"
+intel_rh_inference_frontend_image: "quay.io/rh-ee-jkershaw/inference-frontend:v1.0.0"
+intel_cpu_inference_image: "quay.io/rh-ee-jkershaw/vllm-cpu:v1.0.0"
 
 __meta__:
   deployer:

@@ -6,7 +6,7 @@ silent: false
 intel_cpu_inference_namespace: "{{ intel_rh_inference_namespace | default('intel-rh-demo') }}"
 
 # Container image
-intel_cpu_inference_image: "quay.io/intel-redhat/vllm-cpu:latest"
+intel_cpu_inference_image: "quay.io/rh-ee-jkershaw/vllm-cpu:latest"
 intel_cpu_inference_model: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
 intel_cpu_inference_replicas: 1
 
