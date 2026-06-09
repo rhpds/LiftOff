@@ -38,7 +38,7 @@ intel_rh_inference_postgres_memory_request: "256Mi"
 intel_rh_inference_postgres_memory_limit: "512Mi"
 
 # MAAS / LiteLLM inference backend
-intel_rh_inference_litellm_api_base: "https://litellm-prod.apps.maas.redhatworkshops.io"
+intel_rh_inference_litellm_api_base: "https://maas-rhdp.apps.maas.redhatworkshops.io"
 # intel_rh_inference_litellm_api_key — REQUIRED, no default
 
 # Gateway configuration

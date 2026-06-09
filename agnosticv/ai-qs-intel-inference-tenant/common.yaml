@@ -143,7 +143,7 @@ ocp4_workload_litellm_virtual_keys_models:
 # Workload: ocp4_workload_intel_rh_inference_demo
 # -------------------------------------------------------------------
 intel_rh_inference_namespace: "user-{{ guid }}-intel-inference"
-intel_rh_inference_litellm_api_base: "{{ litellm_api_endpoint | default('https://litellm-prod.apps.maas.redhatworkshops.io') }}"
+intel_rh_inference_litellm_api_base: "{{ litellm_api_endpoint | default('https://maas-rhdp.apps.maas.redhatworkshops.io') }}"
 intel_rh_inference_litellm_api_key: "{{ litellm_virtual_key | default(intel_rh_inference_project_api_key | default('')) }}"
 intel_rh_inference_gateway_image: "quay.io/rh-ee-jkershaw/inference-gateway:latest"
 intel_rh_inference_frontend_image: "quay.io/rh-ee-jkershaw/inference-frontend:latest"
