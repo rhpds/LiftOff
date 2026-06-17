@@ -15,7 +15,6 @@
 
 #include /includes/access-restriction-quickstarts-ai.yaml
 #include /includes/secrets/litemaas-master_api.yaml
-#include /includes/secrets/ai-quickstart-hugging-face-token.yaml
 
 # -------------------------------------------------------------------
 # Mandatory Variables
@@ -37,28 +36,22 @@ requirements_content:
       type: git
       version: "{{ tag }}"
 
+    - name: https://github.com/agnosticd/ai_quickstarts.git
+      type: git
+      version: "{{ tag }}"
+
     - name: https://github.com/agnosticd/showroom.git
       type: git
       version: v1.6.8
 
-    - name: https://github.com/rhpds/red-hat-intel-partnership-demo.git
-      type: git
-      version: "{{ tag }}"
-      install_path: ansible/collections
-
 # ===================================================================
 # List of workloads to be deployed
 # ===================================================================
-# Workloads list includes per-tenant key generation by default.
-# To use project-level key instead: set intel_rh_inference_per_tenant_keys: false
-# and provide intel_rh_inference_project_api_key in cluster config or dev.yaml.
-# Then remove rhpds.litellm_virtual_keys from workloads and the
-# litemaas-master_api secret include.
 workloads:
   - agnosticd.namespaced_workloads.ocp4_workload_tenant_keycloak_user
   - agnosticd.namespaced_workloads.ocp4_workload_tenant_namespace
   - rhpds.litellm_virtual_keys.ocp4_workload_litellm_virtual_keys
-  - rhpds.intel_inference.ocp4_workload_intel_rh_inference_demo
+  - agnosticd.ai_quickstarts.quickstart_deploy_via_make
   - agnosticd.showroom.ocp4_workload_showroom
 
 # ===================================================================
@@ -106,29 +99,15 @@ ocp4_workload_tenant_namespace_default_limit_range:
     memory: 256Mi
 
 # -------------------------------------------------------------------
-# MAAS Key Mode: project-level (default) or per-tenant
-#
-# Project-level key (default):
-#   Set intel_rh_inference_project_api_key in the cluster config
-#   or pass via sandbox propagate_provision_data. All tenants share
-#   the same key. Simpler, no litemaas-master_api dependency.
-#
-# Per-tenant key (opt-in):
-#   Set intel_rh_inference_per_tenant_keys: true
-#   Requires litemaas-master_api secret in AgnosticV includes.
-#   Each tenant gets a scoped 7-day virtual key.
+# Workload: ocp4_workload_litellm_virtual_keys
 # -------------------------------------------------------------------
 
-intel_rh_inference_per_tenant_keys: false
+quickstart_llm_model: granite-2b-cpu
 
-intel_inference_llm_model_cpu: granite-2b-cpu
-intel_inference_llm_model_gpu: deepseek-r1-distill-qwen-14b
-
-# Per-tenant key settings (only used when per_tenant_keys: true)
 ocp4_workload_litellm_virtual_keys_duration: "7d"
 ocp4_workload_litellm_virtual_keys_models:
-  - "{{ intel_inference_llm_model_cpu }}"
-  - "{{ intel_inference_llm_model_gpu }}"
+  - "{{ quickstart_llm_model }}"
+  - deepseek-r1-distill-qwen-14b
   - phi3-mini-cpu
   - qwen25-3b-cpu
   - granite-4-0-h-tiny
@@ -139,18 +118,25 @@ ocp4_workload_litellm_virtual_keys_models:
   - qwen3-14b
   - nomic-embed-text-v1-5
 
-# -------------------------------------------------------------------
-# Workload: ocp4_workload_intel_rh_inference_demo
-# -------------------------------------------------------------------
-intel_rh_inference_namespace: "user-{{ guid }}-intel-inference"
-intel_rh_inference_litellm_api_base: "{{ litellm_api_endpoint | default('https://maas-rhdp.apps.maas.redhatworkshops.io') }}"
-intel_rh_inference_litellm_api_key: "{{ litellm_virtual_key | default(intel_rh_inference_project_api_key | default('')) }}"
-intel_rh_inference_gateway_image: "quay.io/rh-ee-jkershaw/inference-gateway:latest"
-intel_rh_inference_frontend_image: "quay.io/rh-ee-jkershaw/inference-frontend:latest"
-intel_rh_inference_postgres_password: "{{ common_password }}"
+# ===================================================================
+# Workload: quickstart_deploy_via_make
+# ===================================================================
+
+quickstart_deploy_via_make_repo_url: https://github.com/rhpds/red-hat-intel-partnership-demo
+quickstart_deploy_via_make_scm_ref: main
+quickstart_deploy_via_make_directory: helm
+quickstart_deploy_via_make_params:
+  NAMESPACE: "user-{{ guid }}-intel-inference"
+  EXTRA_HELM_ARGS: "--set litellm.apiKey={{ litellm_virtual_key }} --set litellm.apiBase={{ litellm_api_endpoint }} --set postgres.password={{ common_password }}"
+
+quickstart_deploy_via_make_uninstall_params:
+  NAMESPACE: "user-{{ guid }}-intel-inference"
 
 # -------------------------------------------------------------------
 # Workload: ocp4_workload_showroom
+#
+# openshift_cluster_ingress_domain is discovered by the tenant
+# keycloak_user role via cluster discovery.
 # -------------------------------------------------------------------
 openshift_api_url: "{{ sandbox_openshift_api_url }}"
 openshift_cluster_admin_token: "{{ cluster_admin_agnosticd_sa_token }}"
@@ -170,15 +156,15 @@ ocp4_workload_showroom_content_ui_config: |
     enabled: true
     default_mode: split
   tabs:
-  - name: Terminal
-    path: /terminal
-    port: 443
   - name: OpenShift Console
     url: "https://console-openshift-console.{{ openshift_cluster_ingress_domain }}"
   - name: Inference Dashboard
     url: "https://user-{{ guid }}-intel-inference.{{ openshift_cluster_ingress_domain }}"
   - name: Gateway API
     url: "https://inference-gateway-user-{{ guid }}-intel-inference.{{ openshift_cluster_ingress_domain }}/health"
+  - name: Terminal
+    path: /terminal
+    port: 443
 
 # -------------------------------------------------------------------
 # Babylon meta variables
@@ -187,6 +173,7 @@ __meta__:
   access_control:
     allow_groups:
       - rhpds-devs-quickstart-ai
+      - email-domain.intel.com
   asset_uuid: be698ed0-6719-483d-b333-d42b92437b76
   owners:
     maintainer:

@@ -172,6 +172,7 @@ __meta__:
   access_control:
     allow_groups:
       - rhpds-devs-quickstart-ai
+      - email-domain.intel.com
   asset_uuid: b2c3d4e5-6f70-8901-bcde-f12345678901
   owners:
     maintainer:
