@@ -2,55 +2,77 @@
 
 ## What This Is
 
-RHDP & RHAI provisioning engine. Manages multi-tenant deployment of AI demos on OpenShift via AgnosticD v2 and the OpenShift Sandbox API. Three-tier model: Pilot (MAAS API key), Partner (full demo), Dedicated (local CPU inference).
+Demo readiness pipeline for RHDP. LiftOff verifies demo repos are ready for the Red Hat Demo Platform and generates the AgnosticV configs that RHDP needs to provision them. LiftOff does NOT provision, deploy, or run Ansible — RHDP handles all of that.
+
+Three pipeline tools: `/preflight` (readiness check), `/onboard` (repo → RHDP-ready), `/brand-audit` (Intel co-branding alignment).
 
 ## Architecture
 
 ```
-AgnosticV catalog items → Sandbox API → AgnosticD v2 → OpenShift cluster
-                                            ↓
-                              Ansible roles deploy per-tenant workloads
+/onboard     → NovaScan + DarkScope + LLM → AgnosticV config
+/preflight   → NovaScan + DarkScope + health checks + LLM → verdict + receipt
+/brand-audit → NovaScan catalog + content scan → branding grade
+                    │
+                    ▼
+            agnosticv/ configs → HANDOFF TO RHDP
 ```
-
-No application code here — just provisioning configs and Ansible roles.
 
 ## Development
 
 ```bash
-# Run tests
-python3 -m pytest tests/ -v
-
-# Or use make
-make test
+make test            # All tests
+make test-catalog    # AgnosticV catalog validation
+make test-pipeline   # Pipeline tools (preflight, onboard, brand-audit)
 ```
 
 ## Key Conventions
 
-- **AgnosticV YAML**: `#include` directives reference external files in the AgnosticV includes repo. Strip them before YAML parsing.
-- **No invented `__meta__` keys**: New catalog items must use only keys that exist in the tenant reference (`ai-qs-intel-inference-tenant/common.yaml`).
-- **Unique labels**: Each tier must have a distinct namespace suffix and sandbox lab label.
-- **Jinja2 templates**: Ansible templates use `{{ }}` with Ansible filters (`| bool`, `| default()`). When testing with plain Jinja2, register the `bool` filter.
+- **LiftOff does not provision** — it generates configs, RHDP provisions
+- **No Ansible in this repo** — Ansible roles live in RHDP repos (agnosticd, agnosticv)
+- **AgnosticV configs are the output** — `agnosticv/` contains what RHDP consumes
+- **Pipeline tools use NovaScan + DarkScope** — via PYTHONPATH, not pip installed
+- **LLM calls go through LiteLLM/MAAS** — same proxy as all platform products
+- **Prompts in `prompts/`** — YAML templates following StarGate's pattern
+- **Rubrics in `rubrics/`** — EDD specs written before implementation
+- **AgnosticV YAML**: `#include` directives reference external files. Strip before parsing.
+- **Unique labels**: Each tier must have distinct namespace suffix and sandbox lab label.
 
 ## File Structure
 
 ```
-agnosticv/
-  ai-qs-intel-inference-cluster/    # Base cluster (Keycloak, OpenShift AI)
-  ai-qs-intel-inference-pilot/      # Tier 1: MAAS API key only
-  ai-qs-intel-inference-tenant/     # Tier 2: Gateway + frontend + DB
-  ai-qs-intel-inference-dedicated/  # Tier 3: Tier 2 + local vLLM CPU
+pipeline/              # Demo readiness tools
+  preflight/           # 8 modules: args, scanners, health, llm, verdict, receipt, output
+  onboard/             # 6 modules: input, scan, classify, configure, scaffold, publish
+  brand_audit/         # 1 module: scanner
 
-ansible/collections/rhpds/intel_inference/
-  roles/
-    ocp4_workload_intel_rh_inference_demo/   # Gateway + frontend + postgres
-    ocp4_workload_intel_cpu_inference/       # vLLM CPU pods (Tier 3)
+agnosticv/             # AgnosticV catalog configs (RHDP consumes these)
+  ai-qs-intel-inference-cluster/    # Base cluster
+  ai-qs-intel-inference-pilot/      # Tier 1: MAAS API key only
+  ai-qs-intel-inference-tenant/     # Tier 2: Full demo
+  ai-qs-intel-inference-dedicated/  # Tier 3: Demo + local CPU inference
+
+rubrics/               # EDD specs
+prompts/               # LLM prompt templates
+tests/                 # All tests (catalog + pipeline)
 ```
 
-## Testing
+## External Dependencies
 
-85 tests. Template rendering tests require `jinja2` with a custom `bool` filter registered. Variable chain tests validate agnosticv vars override role defaults correctly.
+- **NovaScan** at `~/Documents/novascan/src` — capacity scanning, tier recommendation, AgnosticV generation
+- **DarkScope** at `~/Documents/darkscope/src` — security scanning, risk grading
+- **LiteLLM/MAAS** — remote LLM calls (Granite 3.2 8B for classification/validation)
 
 ## Related Repos
 
-- **NovaScan** ([rhpds/NovaScan](https://github.com/rhpds/NovaScan)): Scans repos → recommends tiers → generates the configs that go here
-- **Intel Demo** ([rhpds/red-hat-intel-partnership-demo](https://github.com/rhpds/red-hat-intel-partnership-demo)): The demo app this provisions
+- **[Platform Dashboard](https://github.com/rhpds/platform-dashboard)** — Visualization of Launchpad, StarGate, DeepField, GeoLux
+- **[NovaScan](https://github.com/rhpds/novascan)** — Repo scanning + tier recommendation
+- **[DarkScope](https://github.com/rhpds/darkscope)** — Security scanning
+- **[InferMark](https://github.com/rhpds/infermark)** — Intel inference benchmarking
+- **[Triforce](https://github.com/rhpds/triforce)** — Multi-agent AI demo (first product through the pipeline)
+
+## What NOT To Do
+
+- Don't add Ansible playbooks or roles — that's RHDP's domain
+- Don't provision or deploy anything — LiftOff generates configs, RHDP provisions
+- Don't modify AgnosticV configs by hand — use `/onboard` to generate them
+- Don't commit API keys — `.env` files are gitignored

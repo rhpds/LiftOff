@@ -1,112 +1,101 @@
-# LiftOff — RHDP & RHAI Provisioning Engine
+# LiftOff — Demo Readiness Pipeline
 
-Provisioning engine for Red Hat Demo Platform (RHDP) and Red Hat AI (RHAI) quickstarts. Manages multi-tenant deployment of AI demos on OpenShift via AgnosticD v2 and the OpenShift Sandbox API.
-
-LiftOff provides the AgnosticV catalog items, Ansible roles, and playbooks that the Babylon provisioning pipeline uses to deploy AI demos onto shared clusters. It follows the standard RHDP `quickstart_deploy_via_make` pattern and integrates with MAAS/LiteLLM for model access.
-
-## How It Works
+Pipeline tools that verify demo repos are ready for the Red Hat Demo Platform (RHDP). LiftOff scans, validates, and generates everything RHDP needs to provision a demo — then hands it off. LiftOff does not provision or deploy.
 
 ```
-RHDP Babylon Portal
-    |
-    +-- User orders an AI Quickstart
-         |
-         v
-    Sandbox API matches cloud_selector --> shared OcpSandbox cluster
-         |
-         v
-    AgnosticD v2 runs workloads:
-      1. Keycloak user (SSO)
-      2. Tenant namespace (quotas, limits, network policies)
-      3. LiteLLM virtual key (scoped MAAS API key, 7-day TTL)
-      4. App deployment (Helm via make, or custom Ansible role)
-      5. Showroom lab guide
+Developer has a demo repo
+        │
+        ▼
+  /onboard ~/my-demo          ← NovaScan + DarkScope + LLM → AgnosticV config
+  /preflight ~/my-demo        ← readiness check + receipt → StarGate
+  /brand-audit ~/my-demo      ← Intel co-branding alignment
+        │
+        ▼
+  AgnosticV config ready       ← LiftOff's output
+        │
+        ▼
+  ═══ HANDOFF TO RHDP ═══
+  Sandbox API → Babylon → AgnosticD → Deployed
 ```
 
-## Provisioning Tiers
+## What LiftOff Does
 
-Right-sized resource allocation based on demo requirements (use [CheckSum](https://github.com/rhpds/CheckSum) to determine the correct tier):
+| Tool | Purpose | What It Uses |
+|------|---------|-------------|
+| `/onboard` | Take a repo from code to RHDP-ready | NovaScan (capacity), DarkScope (security), LLM (classify + validate) |
+| `/preflight` | Verify demo readiness before sessions | NovaScan, DarkScope, service health checks, LLM synthesis |
+| `/brand-audit` | Check Intel + Red Hat co-branding alignment | NovaScan model catalog, content pattern matching |
 
-| Tier | What Gets Deployed | Resources | When to Use |
-|------|-------------------|-----------|-------------|
-| **Pilot** | LiteLLM API key only | 2 CPU, 4Gi | API-only access to MAAS models |
-| **Partner** | App + frontend + database | 8-20 CPU, 16-32Gi | Standard demo with UI and MAAS inference |
-| **Dedicated** | Partner stack + local inference pods | 20-40+ CPU, 32-64Gi | Demos needing local model serving |
+## What LiftOff Does NOT Do
+
+- Provision namespaces — RHDP does this via Sandbox API
+- Deploy workloads — RHDP does this via AgnosticD
+- Run Ansible — RHDP handles all Ansible execution
+- Manage clusters — RHDP infra team manages clusters
 
 ## Directory Structure
 
 ```
-agnosticv/                              # RHDP catalog items (AgnosticV configs)
-  ai-qs-intel-inference-cluster/        # Base cluster infra (Keycloak, OpenShift AI, GitOps)
-  ai-qs-intel-inference-pilot/          # Tier 1: MAAS API key only
-  ai-qs-intel-inference-tenant/         # Tier 2: Full demo on shared cluster
-  ai-qs-intel-inference-dedicated/      # Tier 3: Demo + local CPU inference
+pipeline/              # Demo readiness tools
+  preflight/           # /preflight skill — readiness verification
+  onboard/             # /onboard skill — repo → RHDP-ready pipeline
+  brand_audit/         # /brand-audit skill — Intel co-branding check
 
-ansible/
-  collections/rhpds/intel_inference/    # Ansible collection (roles for Intel demo)
-  roles/tenant_onboard/                # Namespace isolation: quotas, limits, network policies
-  playbooks/                           # Operational playbooks (deploy, teardown, health-check)
+agnosticv/             # OUTPUT: AgnosticV catalog configs for RHDP
+  ai-qs-intel-inference-pilot/     # Tier 1: MAAS API key only
+  ai-qs-intel-inference-tenant/    # Tier 2: Full demo on shared cluster
+  ai-qs-intel-inference-dedicated/ # Tier 3: Demo + local CPU inference
+  ai-qs-intel-inference-cluster/   # Base cluster infra
+
+rubrics/               # EDD specs for pipeline tools
+prompts/               # LLM prompt templates
+
+tests/                 # All tests (catalog + pipeline)
 ```
 
-## Creating a New AI Quickstart
+## Provisioning Tiers
 
-1. **Scan the demo repo** with CheckSum to determine tier and resource requirements:
-   ```bash
-   checksum plan ~/Documents/my-demo --seats 60
-   ```
+Right-sized by NovaScan based on demo requirements:
 
-2. **Generate the agnosticv catalog item**:
-   ```bash
-   checksum plan ~/Documents/my-demo --seats 60 \
-     --generate-agnosticv ./agnosticv/ai-qs-my-demo-tenant/ \
-     --repo-url https://github.com/rh-ai-quickstart/my-demo
-   ```
+| Tier | What Gets Provisioned | Resources | When |
+|------|----------------------|-----------|------|
+| **Pilot** | LiteLLM API key only | 2 CPU, 4Gi | API-only access to MAAS models |
+| **Partner** | App + frontend + database | 8-20 CPU, 16-32Gi | Standard demo with UI and MAAS inference |
+| **Dedicated** | Partner + local inference pods | 20-40+ CPU, 32-64Gi | Demos needing local model serving |
 
-3. **Review and adjust** the generated `common.yaml` — verify quotas, model list, deploy params
+## Onboarding a New Demo
 
-4. **Add a cluster config** if needed (or reuse an existing shared cluster)
+```bash
+# 1. Scan and generate config
+/onboard ~/Documents/my-demo
 
-5. **Test** via the RHDP dev stage before promoting to prod
+# 2. Verify readiness
+/preflight ~/Documents/my-demo
 
-## RHDP Integration
+# 3. Check branding
+/brand-audit ~/Documents/my-demo
 
-### AgnosticV Includes
-
-Catalog items reference shared includes from the AgnosticV platform repo:
-- `#include /includes/sandbox-api.yaml` — Sandbox API registration
-- `#include /includes/secrets/litemaas-master_api.yaml` — MAAS admin key for virtual key generation
-- `#include /includes/access-restriction-*.yaml` — Access control (quickstarts-ai, admins-only)
-- `#include /includes/parameters/purpose.yaml` — Stage selection (dev/test/prod)
-
-### Sandbox API
-
-Clusters register as `OcpSandbox` with cloud selectors. Tenants match via:
-- `cloud: cnv-dedicated-shared` — shared CNV pool
-- `lab: ai-qs-<name>` — pins to a specific quickstart's cluster (for events/prod)
-- `purpose: dev|test|prod` — stage selection
-
-### MAAS / LiteLLM
-
-Each tenant gets a scoped virtual API key (7-day TTL) via the `rhpds.litellm_virtual_keys` collection. Keys are generated from the MAAS master key at provision time and scoped to only the models the demo needs.
-
-## Related Projects
-
-- **[CheckSum](https://github.com/rhpds/CheckSum)** — Scans demo repos, recommends provisioning tiers, generates right-sized agnosticv configs
-- **[rh-ai-quickstart](https://github.com/rh-ai-quickstart)** — RHAI quickstart demo repos
-- **[agnosticd-v2](https://github.com/agnosticd/agnosticd-v2)** — AgnosticD provisioning framework
-- **[ai_quickstarts](https://github.com/agnosticd/ai_quickstarts)** — Shared AI quickstart Ansible collection
+# 4. PR the AgnosticV config to RHDP
+```
 
 ## Testing
 
 ```bash
-make test        # 78 tests
-make test-cov    # with coverage
+make test            # All tests (catalog + pipeline)
+make test-catalog    # AgnosticV catalog structure validation
+make test-pipeline   # Pipeline tools (preflight, onboard, brand-audit)
 ```
 
-Tests validate:
-- Catalog item structure, label uniqueness, tier configurations
-- Ansible role structure, task files, security hardening
-- Template rendering with per-tier variables (Jinja2)
-- Variable chain validation (agnosticv → role defaults)
-- Deployment ordering (namespace → litellm → app → inference)
-- Playbook structure and role references
+## External Dependencies
+
+| Tool | Location | Purpose |
+|------|----------|---------|
+| [NovaScan](https://github.com/rhpds/novascan) | `~/Documents/novascan` | Repo scanning, tier recommendation, AgnosticV generation |
+| [DarkScope](https://github.com/rhpds/darkscope) | `~/Documents/darkscope` | Security scanning, risk grading |
+| LiteLLM/MAAS | Remote | LLM calls for finding classification, config validation, risk synthesis |
+
+## Related Projects
+
+- **[Platform Dashboard](https://github.com/rhpds/platform-dashboard)** — Visualization of Launchpad, StarGate, DeepField, GeoLux
+- **[InferMark](https://github.com/rhpds/infermark)** — Intel inference benchmarking (Gaudi vs Xeon vs CPU)
+- **[Triforce](https://github.com/rhpds/triforce)** — Multi-agent AI demo (first product through the pipeline)
