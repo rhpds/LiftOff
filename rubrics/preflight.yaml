@@ -1,0 +1,160 @@
+id: preflight
+version: v0.1.0
+component: preflight-skill
+description: >
+  EDD rubric for the /preflight orchestration skill.
+  Single-command demo readiness verification with LLM synthesis.
+  Implements Signal -> Decision -> Execute -> Validate -> Learn loop.
+
+theoretical_grounding:
+  - Cross-scanner correlation reveals risks invisible to individual tools
+  - Historical trend comparison catches slow-burn degradation
+  - Deterministic verdict ensures LLM supplements but never overrides
+
+evaluation_dimensions:
+  argument_parsing:
+    description: Parse repo path, --live flag, combined mode
+    pass_criteria:
+      - Repo path parsed and validated (exists, is directory)
+      - --live flag parsed with optional demo name
+      - Combined mode (path + --live) parsed correctly
+      - No arguments defaults to current directory
+      - Invalid path returns clear error, not crash
+      - Path validated against shell injection regex
+      - --live without name uses "default" as demo name
+      - Whitespace and trailing slashes in path handled
+    current_state: red
+    test_count: 8
+
+  repo_scanning:
+    description: NovaScan + DarkScope integration
+    pass_criteria:
+      - NovaScan scan_repo() called with resolved path
+      - NovaScan recommend_tier() called with scan results
+      - DarkScope scan_repo() called with resolved path
+      - Both scans run in parallel (independent calls)
+      - NovaScan failure does not block DarkScope result
+      - DarkScope failure does not block NovaScan result
+      - Missing scanner produces clear error with install instructions
+      - Scan results captured as structured dicts
+      - DarkScope deep=True used for thorough analysis
+      - Tier recommendation included in report
+    current_state: red
+    test_count: 10
+
+  live_health_checks:
+    description: Service health endpoint verification
+    pass_criteria:
+      - All 5 services checked (Launchpad, StarGate, DeepField, GeoLux, LiteLLM)
+      - Latency captured per service (ms)
+      - Timeout after 5s per service (not hanging)
+      - Unreachable service marked FAIL, not crash
+      - Service URLs read from env vars first, config file second, defaults third
+      - HTTP status code captured and interpreted
+      - Service response body parsed for degraded status
+      - All checks run concurrently where possible
+    current_state: red
+    test_count: 8
+
+  model_endpoint_verification:
+    description: LiteLLM model availability and latency
+    pass_criteria:
+      - LiteLLM /v1/models returns model list
+      - Each model endpoint verified reachable
+      - Model p50 latency reported (from test inference or /health)
+      - Missing model noted as warning, not blocker
+      - Model hardware_lane included in report
+    current_state: red
+    test_count: 5
+
+  llm_synthesis:
+    description: LLM correlates signals into risk narrative
+    pass_criteria:
+      - Combined signals passed to Granite via LiteLLM (micro tier)
+      - Prompt template loaded from prompts/preflight-synthesis.yaml
+      - LLM produces risk narrative with correlation insights
+      - LLM unavailable = fallback to deterministic verdict (no crash)
+      - LLM response included in receipt as "analysis" field
+      - Token count and latency tracked per LLM call
+      - Prompt rendered with actual scan/health data
+      - Empty scan results handled gracefully in prompt
+    current_state: red
+    test_count: 8
+
+  llm_trend_comparison:
+    description: Compare against historical preflight baselines
+    pass_criteria:
+      - Previous receipt for same demo loaded from test-receipts/
+      - Delta computed (latency changes, grade changes, new findings)
+      - LLM produces trend narrative via preflight-trend.yaml
+      - No previous receipt = trend section omitted cleanly
+      - Degradation detected = severity escalated in verdict
+      - Multiple previous receipts = most recent used
+    current_state: red
+    test_count: 6
+
+  verdict_logic:
+    description: Deterministic READY/NOT READY with LLM supplement
+    pass_criteria:
+      - READY when all critical services UP + DarkScope grade A-C + no NovaScan blockers
+      - NOT READY when any critical service DOWN
+      - NOT READY when DarkScope grade D-F
+      - NOT READY when NovaScan finds unsupported infrastructure
+      - Warnings listed but don't block READY verdict
+      - Blocker list is specific and actionable
+      - LLM risk narrative supplements but does not override deterministic verdict
+      - Repo-only mode verdict based on scanners only
+      - Live-only mode verdict based on health checks only
+      - Full mode combines both for final verdict
+    current_state: red
+    test_count: 10
+
+  receipt_generation:
+    description: JSON receipt for audit trail
+    pass_criteria:
+      - JSON receipt written to test-receipts/preflight-<name>-<date>.json
+      - Receipt contains timestamp, verdict, all check results, blocker list
+      - Receipt contains LLM analysis and trend comparison (if available)
+      - Receipt matches existing test-receipts/ schema pattern
+      - Receipt readable by platform-dashboard audit trail via /api/audit/append
+    current_state: red
+    test_count: 5
+
+  stargate_feedback:
+    description: Publish receipt to StarGate for pre-session evidence
+    pass_criteria:
+      - Receipt published to StarGate POST /integration/external-evidence
+      - Event type "preflight-check" with evidence bundle
+      - StarGate unreachable = warning logged, not failure
+      - Published receipt includes lab_code for correlation
+    current_state: red
+    test_count: 4
+
+  graceful_degradation:
+    description: Handle missing dependencies and services
+    pass_criteria:
+      - No env vars + no config file = clear "not configured" message
+      - Repo-only mode works without any service URLs
+      - Live-only mode works without repo path
+      - Partial service failure produces partial report, not crash
+      - LLM unavailable = deterministic verdict only
+      - StarGate unreachable = receipt saved locally only
+      - NovaScan import error = clear message
+      - DarkScope import error = clear message
+    current_state: red
+    test_count: 8
+
+  output_formatting:
+    description: Terminal display formatting
+    pass_criteria:
+      - Box-drawing table output for terminal display
+      - Scanners, services, models in separate sections
+      - LLM analysis shown as narrative paragraph
+      - Verdict prominently displayed with blocker count
+    current_state: red
+    test_count: 4
+
+promotion_gate:
+  description: All dimensions stable green
+  total_tests: 76
+  status: RED

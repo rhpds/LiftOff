@@ -1,0 +1,28 @@
+id: preflight-trend
+version: v0.1.0
+model: granite-3-2-8b-instruct
+tier: micro
+max_tokens: 256
+temperature: 0.2
+description: >
+  Historical baseline comparison for preflight trend detection.
+  Compares current preflight results against the most recent previous run
+  for the same demo to detect degradation or improvement.
+system: >
+  Compare current preflight results against the previous run for the same demo.
+  Flag degradations: latency increases over 20 percent, grade drops, new security findings,
+  services that were UP and are now DOWN.
+  Output format: 1-2 sentences on trend direction, then bullet list of specific changes.
+  If no significant changes, say "No significant changes since last check."
+user: |
+  ## Previous Run ({previous_date})
+  Verdict: {previous_verdict}
+  DarkScope Grade: {previous_grade}
+  Services: {previous_health}
+  Model Latencies: {previous_models}
+
+  ## Current Run
+  Verdict: {current_verdict}
+  DarkScope Grade: {current_grade}
+  Services: {current_health}
+  Model Latencies: {current_models}

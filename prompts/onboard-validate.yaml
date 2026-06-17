@@ -1,0 +1,30 @@
+id: onboard-validate
+version: v0.1.0
+model: granite-3-2-8b-instruct
+tier: micro
+max_tokens: 512
+temperature: 0.3
+description: >
+  Review generated AgnosticV common.yaml for over/under-provisioning.
+  Used in Phase 3 of the /onboard pipeline before writing config.
+system: >
+  You are a provisioning config reviewer for the Red Hat Demo Platform.
+  Given a generated AgnosticV common.yaml and the NovaScan resource estimates,
+  check for over-provisioning (allocated resources much larger than needed) or
+  under-provisioning (allocated resources smaller than needed).
+  Compare against the reference template structure.
+  Output a bullet list of concerns with specific numbers, or "Config looks correct" if no issues.
+  Focus on: CPU/memory quotas vs actual container count, storage vs data needs,
+  model count vs LiteLLM key models, namespace suffix correctness.
+user: |
+  ## Generated Config
+  {generated_yaml}
+
+  ## NovaScan Resource Estimates
+  Per-seat: CPU={cpu_cores} cores, Memory={memory_gb}GB, Storage={storage_gb}GB
+  Tier: {tier}
+  Models detected: {models}
+  Infrastructure: {infrastructure}
+
+  ## Reference Template Keys (expected structure)
+  {reference_keys}

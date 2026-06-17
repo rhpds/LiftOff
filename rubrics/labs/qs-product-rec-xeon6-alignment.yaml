@@ -1,0 +1,54 @@
+id: qs-product-rec-xeon6-alignment
+version: v0.1.0
+component: product-recommender-system
+description: >
+  Xeon 6 alignment for ai-qs-product-rec (Product Recommender).
+  Helm has Llama-3-3-70B but code defaults to Llama-3.1-8B. Easy swap.
+constraint: xeon6-only
+
+repos:
+  - name: product-recommender-system
+    org: rh-ai-quickstart
+    role: quickstart
+
+model_inventory:
+  - name: granite-3-2-8b-instruct
+    params_b: 8
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 3000
+    use_case: Review summarization
+
+evaluation_dimensions:
+  model_compliance:
+    description: All models ≤8B after Helm update
+    pass_criteria:
+      - No 70B model references in active config
+      - Llama-3.1-8B or granite-3-2-8b as default
+      - CLIP/BGE embedding models OK (small)
+      - No local model weights
+    current_state: red
+    test_count: 4
+  inference_routing:
+    description: Routes through MAAS/LiteLLM
+    pass_criteria:
+      - LiteLLM or OpenAI-compatible endpoint configured
+      - No direct HuggingFace loading
+    current_state: red
+    test_count: 2
+  live_inference:
+    description: ≤8B model responds via MAAS
+    pass_criteria:
+      - granite-3-2-8b-instruct responds
+      - Latency < 3000ms
+    current_state: red
+    test_count: 2
+  resource_budget:
+    description: No GPU resource requests
+    pass_criteria:
+      - No GPU resource requests
+    current_state: red
+    test_count: 1
+promotion_gate:
+  total_tests: 9
+  status: RED

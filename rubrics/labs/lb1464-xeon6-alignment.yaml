@@ -1,0 +1,58 @@
+id: lb1464-xeon6-alignment
+version: v0.1.0
+component: unified-devsecops-delivery
+description: >
+  Xeon 6 model alignment rubric for LB1464 (Unified DevSecOps Delivery).
+  Showroom-only repo — models served externally via MAAS.
+  Verify no >8B model references and no Gaudi dependencies.
+constraint: xeon6-only
+
+repos:
+  - name: unified-devsecops-delivery-showroom
+    org: rhpds
+    role: showroom
+
+model_inventory:
+  - name: granite-3-2-8b-instruct
+    params_b: 8
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 3000
+    use_case: DevSecOps AI assistance (external MAAS)
+
+evaluation_dimensions:
+  model_compliance:
+    description: No >8B model references in repo
+    pass_criteria:
+      - No model references exceeding 8B params
+      - No Gaudi-specific model variants
+      - No local model weights
+    current_state: red
+    test_count: 3
+
+  inference_routing:
+    description: External MAAS routing (no self-hosted models)
+    pass_criteria:
+      - No direct HuggingFace model loading
+      - No local vLLM/ServingRuntime deployment
+    current_state: red
+    test_count: 2
+
+  live_inference:
+    description: MAAS endpoint responds with ≤8B model
+    pass_criteria:
+      - granite-3-2-8b-instruct reachable via MAAS
+      - Response latency < 3000ms
+    current_state: red
+    test_count: 2
+
+  resource_budget:
+    description: No GPU resource requests
+    pass_criteria:
+      - No GPU resource requests in any manifest
+    current_state: red
+    test_count: 1
+
+promotion_gate:
+  total_tests: 8
+  status: RED

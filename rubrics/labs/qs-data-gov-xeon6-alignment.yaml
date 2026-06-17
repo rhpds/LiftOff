@@ -1,0 +1,54 @@
+id: qs-data-gov-xeon6-alignment
+version: v0.1.0
+component: data-governance-co-pilot
+description: >
+  Xeon 6 alignment for ai-qs-data-gov (Data Governance Copilot).
+  Currently Qwen3-14B-AWQ primary. Has Llama-3.1-8B path via LlamaStack.
+constraint: xeon6-only
+
+repos:
+  - name: data-governance-co-pilot
+    org: rh-ai-quickstart
+    role: quickstart
+
+model_inventory:
+  - name: granite-3-2-8b-instruct
+    params_b: 8
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 3000
+    use_case: Data governance copilot reasoning
+
+evaluation_dimensions:
+  model_compliance:
+    description: All models ≤8B after provider switch
+    pass_criteria:
+      - No Qwen3-14B references in active config
+      - Llama-3.1-8B or granite-3-2-8b as primary
+      - nemotron-nano-9b flagged (9B exceeds limit)
+      - No local model weights
+    current_state: red
+    test_count: 4
+  inference_routing:
+    description: Routes through MAAS/LiteLLM or LlamaStack
+    pass_criteria:
+      - LiteLLM or LlamaStack endpoint configured
+      - No direct HuggingFace loading
+    current_state: red
+    test_count: 2
+  live_inference:
+    description: ≤8B model responds via MAAS
+    pass_criteria:
+      - granite-3-2-8b-instruct responds
+      - Latency < 3000ms
+    current_state: red
+    test_count: 2
+  resource_budget:
+    description: No GPU resource requests
+    pass_criteria:
+      - No GPU resource requests
+    current_state: red
+    test_count: 1
+promotion_gate:
+  total_tests: 9
+  status: RED

@@ -1,0 +1,74 @@
+id: qs-rag-xeon6-alignment
+version: v0.1.0
+component: rag-quickstart
+description: >
+  Xeon 6 model alignment rubric for ai-qs-rag (RAG Quickstart).
+  Default model is Llama-3.2-3B (3B). Has explicit Xeon config in Helm values.
+  Verify all inference paths use ≤8B models on Intel Xeon 6.
+constraint: xeon6-only
+
+repos:
+  - name: RAG
+    org: rh-ai-quickstart
+    role: quickstart
+
+model_inventory:
+  - name: meta-llama/Llama-3.2-3B-Instruct
+    params_b: 3
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 2000
+    use_case: RAG chat generation
+  - name: granite-3-2-8b-instruct
+    params_b: 8
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 3000
+    use_case: Alternative generation model
+
+evaluation_dimensions:
+  model_compliance:
+    description: All models ≤8B and on MAAS Xeon 6 tier
+    pass_criteria:
+      - Llama-3.2-3B resolves to 3B params
+      - Llama-Guard-3-8B resolves to 8B params (shield)
+      - No >8B model as default (70B options only in comments)
+      - No Gaudi-specific model variants
+      - No local model weights
+    current_state: red
+    test_count: 5
+
+  inference_routing:
+    description: Inference routes through MAAS/LiteLLM
+    pass_criteria:
+      - LiteLLM/MAAS endpoint configured
+      - No direct HuggingFace model loading
+    current_state: red
+    test_count: 2
+
+  live_inference:
+    description: Models respond via MAAS on Xeon 6
+    pass_criteria:
+      - Llama-3.2-3B or granite-3-2-8b responds
+      - Response latency within threshold
+    current_state: red
+    test_count: 2
+
+  functional_quality:
+    description: RAG pipeline works with ≤8B model
+    pass_criteria:
+      - Chat completion returns coherent response
+      - Document retrieval returns relevant results
+    current_state: red
+    test_count: 2
+
+  resource_budget:
+    description: No GPU resource requests
+    pass_criteria:
+      - No GPU resource requests in Helm or compose
+    current_state: red
+    test_count: 1
+
+promotion_gate:
+  total_tests: 12
+  status: RED

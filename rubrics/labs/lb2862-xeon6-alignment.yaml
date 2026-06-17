@@ -1,0 +1,56 @@
+id: lb2862-xeon6-alignment
+version: v0.1.0
+component: ai-app-dev
+description: >
+  Xeon 6 alignment for LB2862 (AI App Dev Desktop to Prod).
+  Currently references qwen3-14b. Needs swap to ≤8B.
+constraint: xeon6-only
+
+repos:
+  - name: ai-app-dev-automation
+    org: rhpds
+    role: automation
+  - name: ai-app-dev-showroom
+    org: rhpds
+    role: showroom
+
+model_inventory:
+  - name: granite-3-2-8b-instruct
+    params_b: 8
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 3000
+    use_case: App dev AI assistance (swap target)
+
+evaluation_dimensions:
+  model_compliance:
+    description: All models ≤8B after swap
+    pass_criteria:
+      - No qwen3-14b references remain
+      - No >8B model references
+      - No local model weights
+    current_state: red
+    test_count: 3
+  inference_routing:
+    description: Routes through MAAS/LiteLLM
+    pass_criteria:
+      - LiteLLM/MAAS endpoint configured
+      - No direct HuggingFace loading
+    current_state: red
+    test_count: 2
+  live_inference:
+    description: Replacement model responds
+    pass_criteria:
+      - granite-3-2-8b-instruct responds via MAAS
+      - Latency < 3000ms
+    current_state: red
+    test_count: 2
+  resource_budget:
+    description: No GPU resource requests
+    pass_criteria:
+      - No GPU resource requests
+    current_state: red
+    test_count: 1
+promotion_gate:
+  total_tests: 8
+  status: RED

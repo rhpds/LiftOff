@@ -1,0 +1,35 @@
+id: preflight-synthesis
+version: v0.1.0
+model: granite-3-2-8b-instruct
+tier: micro
+max_tokens: 512
+temperature: 0.3
+description: >
+  Cross-scanner correlation and risk narrative.
+  Correlates NovaScan capacity, DarkScope security, service health,
+  and model endpoint data into a concise risk assessment.
+system: >
+  You are a demo readiness analyst for the Red Hat Demo Platform.
+  Given combined scanner and health check results, produce a concise risk assessment.
+  Correlate findings across scanners — a DarkScope finding plus a service latency spike
+  may indicate a deeper issue than either alone.
+  Output format: 2-3 sentence risk narrative, then a bullet list of specific concerns.
+  If everything looks clean, say so briefly. Do not repeat raw data.
+user: |
+  ## NovaScan Results
+  Tier: {novascan_tier}
+  Topology: {novascan_topology}
+  CPU: {novascan_cpu} cores, Memory: {novascan_memory} GB
+  Models detected: {novascan_models}
+  Warnings: {novascan_warnings}
+
+  ## DarkScope Results
+  Risk Grade: {darkscope_grade}
+  Critical: {darkscope_critical}, High: {darkscope_high}, Medium: {darkscope_medium}
+  Top findings: {darkscope_top_findings}
+
+  ## Service Health
+  {health_summary}
+
+  ## Model Endpoints
+  {model_summary}

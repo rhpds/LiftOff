@@ -1,0 +1,84 @@
+id: lb1216-xeon6-alignment
+version: v0.1.0
+component: demystifying-aap-on-ocp
+description: >
+  Xeon 6 model alignment rubric for LB1216 (Demystifying AAP on OCP).
+  Validates all models ≤8B, routed through MAAS on Intel Xeon 6.
+  ALIA Lightspeed uses granite-3-2-8b-instruct for AAP assistance.
+constraint: xeon6-only
+
+repos:
+  - name: demystifying-aap-automation
+    org: rhpds
+    role: automation
+  - name: demystifying-aap-on-ocp-showroom
+    org: rhpds
+    role: showroom
+
+model_inventory:
+  - name: granite-3-2-8b-instruct
+    params_b: 8
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 3000
+    use_case: ALIA Lightspeed AAP assistance
+  - name: codellama-7b-instruct
+    params_b: 7
+    xeon6: true
+    role: break-scenario
+    latency_threshold_ms: 3000
+    use_case: Scenario 6 break test (intentional misconfiguration)
+
+evaluation_dimensions:
+  model_compliance:
+    description: All models ≤8B and on MAAS Xeon 6 tier
+    pass_criteria:
+      - granite-3-2-8b-instruct resolves to 8B params
+      - codellama-7b-instruct resolves to 7B params
+      - No Gaudi-specific model variants
+      - Both models in NovaScan MAAS catalog with cpu hardware
+      - No local model weights in repo
+    current_state: red
+    test_count: 5
+
+  inference_routing:
+    description: All inference routes through MAAS/LiteLLM on Xeon 6
+    pass_criteria:
+      - LiteLLM endpoint configured in tenant/bootstrap/values.yaml
+      - LiteLLM endpoint configured in tenant/aap-instance/values.yaml
+      - No direct HuggingFace model loading
+      - Model names match MAAS catalog exactly
+    current_state: red
+    test_count: 4
+
+  live_inference:
+    description: Models respond correctly via MAAS on Xeon 6
+    pass_criteria:
+      - granite-3-2-8b-instruct reachable via LiteLLM /v1/models
+      - granite-3-2-8b-instruct chat completion returns non-empty response
+      - granite-3-2-8b-instruct p50 latency < 3000ms
+      - codellama-7b-instruct reachable (if active, not retired)
+    current_state: red
+    test_count: 4
+
+  functional_quality:
+    description: ALIA Lightspeed works with granite-3-2-8b on Xeon 6
+    pass_criteria:
+      - ALIA Lightspeed responds to AAP automation questions
+      - Scenario 6 break/fix cycle completes with correct model detection
+      - Model suggestion quality is coherent for Ansible playbook assistance
+    current_state: red
+    test_count: 3
+
+  resource_budget:
+    description: Resource requirements fit Xeon 6 partner tier
+    pass_criteria:
+      - CPU quota ≤ 4 cores (NovaScan recommended partner tier)
+      - Memory quota ≤ 8Gi
+      - No GPU resource requests in any manifest
+    current_state: red
+    test_count: 3
+
+promotion_gate:
+  total_tests: 19
+  status: RED

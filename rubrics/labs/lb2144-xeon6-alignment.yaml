@@ -1,0 +1,58 @@
+id: lb2144-xeon6-alignment
+version: v0.1.0
+component: agentops-in-production
+description: >
+  Xeon 6 alignment for LB2144 (AgentOps in Production).
+  Currently gpt-oss-120b. Swappable via Helm --set.
+  Requested by Summit Connect team.
+constraint: xeon6-only
+
+repos:
+  - name: agentops-in-prod-automation
+    org: rhpds
+    role: automation
+  - name: agentops-in-prod-showroom
+    org: rhpds
+    role: showroom
+
+model_inventory:
+  - name: granite-3-2-8b-instruct
+    params_b: 8
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 3000
+    use_case: Mortgage AI agent (swap target for gpt-oss-120b)
+
+evaluation_dimensions:
+  model_compliance:
+    description: All models ≤8B after swap
+    pass_criteria:
+      - No gpt-oss-120b references in active config
+      - Llama-Guard-3-8B OK (safety shield)
+      - No >8B model as primary
+      - No local model weights
+    current_state: red
+    test_count: 4
+  inference_routing:
+    description: Routes through MAAS/LiteLLM
+    pass_criteria:
+      - LiteLLM endpoint configured
+      - No direct HuggingFace loading
+    current_state: red
+    test_count: 2
+  live_inference:
+    description: ≤8B model responds via MAAS
+    pass_criteria:
+      - granite-3-2-8b-instruct responds
+      - Latency < 3000ms
+    current_state: red
+    test_count: 2
+  resource_budget:
+    description: No GPU resource requests
+    pass_criteria:
+      - No GPU resource requests
+    current_state: red
+    test_count: 1
+promotion_gate:
+  total_tests: 9
+  status: RED

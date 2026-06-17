@@ -1,0 +1,86 @@
+id: lb1401-xeon6-alignment
+version: v0.1.0
+component: guardrails-llms
+description: >
+  Xeon 6 model alignment rubric for LB1401 (Guardrails, 5 catalog variants).
+  Validates all models ≤8B on Intel Xeon 6 via MAAS.
+  Uses granite-3-2-8b for generation and granite-guardian-hap for content safety.
+constraint: xeon6-only
+
+repos:
+  - name: guardrailing-llms
+    org: rh-ai-quickstart
+    role: quickstart
+  - name: sec-genai-guardrails-automation
+    org: rhpds
+    role: automation
+  - name: sec-genai-guardrails-showroom
+    org: rhpds
+    role: showroom
+
+model_inventory:
+  - name: granite-3-2-8b-instruct
+    params_b: 8
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 3000
+    use_case: PeachPal chatbot generation + custom detectors
+  - name: llama-3.2-3b-instruct
+    params_b: 3
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 2000
+    use_case: LLM serving in quickstart variant
+
+evaluation_dimensions:
+  model_compliance:
+    description: All models ≤8B and on MAAS Xeon 6 tier
+    pass_criteria:
+      - granite-3-2-8b-instruct resolves to 8B params
+      - llama-3.2-3b-instruct resolves to 3B params
+      - granite-guardian-hap-125m resolves to 125M params
+      - granite-guardian-hap-38m resolves to 38M params
+      - No Gaudi-specific model variants
+      - No local model weights in repo
+    current_state: red
+    test_count: 6
+
+  inference_routing:
+    description: All inference routes through MAAS/LiteLLM on Xeon 6
+    pass_criteria:
+      - LiteLLM endpoint configured in bootstrap values
+      - Guardrails orchestrator routes through LiteLLM
+      - No direct HuggingFace model loading
+    current_state: red
+    test_count: 3
+
+  live_inference:
+    description: Models respond correctly via MAAS on Xeon 6
+    pass_criteria:
+      - granite-3-2-8b-instruct chat completion succeeds
+      - granite-3-2-8b-instruct p50 latency < 3000ms
+      - llama-3.2-3b-instruct chat completion succeeds
+      - llama-3.2-3b-instruct p50 latency < 2000ms
+    current_state: red
+    test_count: 4
+
+  functional_quality:
+    description: Guardrails detect harmful content with ≤8B models
+    pass_criteria:
+      - HAP detector blocks profanity
+      - PeachPal chatbot responds coherently
+      - Guardrails orchestrator routes through detection pipeline
+    current_state: red
+    test_count: 3
+
+  resource_budget:
+    description: Resource requirements fit Xeon 6 dedicated tier
+    pass_criteria:
+      - CPU quota within NovaScan recommended tier
+      - No GPU resource requests
+    current_state: red
+    test_count: 2
+
+promotion_gate:
+  total_tests: 18
+  status: RED

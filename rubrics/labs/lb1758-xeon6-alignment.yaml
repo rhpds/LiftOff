@@ -1,0 +1,57 @@
+id: lb1758-xeon6-alignment
+version: v0.1.0
+component: intelligent-apps-rag
+description: >
+  Xeon 6 alignment for LB1758 (Intelligent Apps with RAG).
+  Currently uses qwen3-14b-gaudi (14B). Needs swap to ≤8B.
+constraint: xeon6-only
+
+repos:
+  - name: intelligent-apps-rag-automation
+    org: rhpds
+    role: automation
+  - name: showroom-intelligent-apps-rag
+    org: rhpds
+    role: showroom
+
+model_inventory:
+  - name: granite-3-2-8b-instruct
+    params_b: 8
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 3000
+    use_case: RAG generation (swap target for qwen3-14b-gaudi)
+
+evaluation_dimensions:
+  model_compliance:
+    description: All models ≤8B after swap
+    pass_criteria:
+      - No qwen3-14b-gaudi references remain
+      - No >8B model references
+      - No Gaudi suffix models
+      - No local model weights
+    current_state: red
+    test_count: 4
+  inference_routing:
+    description: Routes through MAAS/LiteLLM on Xeon 6
+    pass_criteria:
+      - LiteLLM/MAAS endpoint configured
+      - No direct HuggingFace loading
+    current_state: red
+    test_count: 2
+  live_inference:
+    description: Replacement model responds via MAAS
+    pass_criteria:
+      - granite-3-2-8b-instruct responds
+      - Latency < 3000ms
+    current_state: red
+    test_count: 2
+  resource_budget:
+    description: No GPU resource requests
+    pass_criteria:
+      - No GPU resource requests
+    current_state: red
+    test_count: 1
+promotion_gate:
+  total_tests: 9
+  status: RED

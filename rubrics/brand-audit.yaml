@@ -1,0 +1,85 @@
+id: brand-audit
+version: v0.1.0
+component: brand-audit-skill
+description: >
+  EDD rubric for the /brand-audit skill.
+  Validates Intel + Red Hat co-branding alignment across RHDP AI quickstarts.
+  Verifies marketing messaging, hardware attribution, and Xeon 6 inference routing.
+
+evaluation_dimensions:
+  input_handling:
+    description: Parse repo path, detect quickstart structure
+    pass_criteria:
+      - Repo path parsed and validated
+      - AgnosticV directory detected (agnosticv/ or deploy/agnosticv/)
+      - Showroom content detected (content/modules/ROOT/)
+      - description.adoc detected
+      - common.yaml detected with model list
+    current_state: red
+    test_count: 5
+
+  catalog_branding:
+    description: AgnosticV catalog metadata has Intel co-branding
+    pass_criteria:
+      - display_name mentions Intel (Xeon, Gaudi, or Intel)
+      - keywords include "intel"
+      - description.adoc mentions Intel partnership
+      - description.adoc mentions specific hardware (Xeon 6 and/or Gaudi 3)
+      - description.adoc lists models with hardware attribution
+    current_state: red
+    test_count: 7
+
+  showroom_branding:
+    description: Showroom content has Intel co-branding
+    pass_criteria:
+      - index.adoc mentions Intel or Xeon or Gaudi
+      - Architecture page attributes inference to hardware
+      - At least one module mentions hardware-specific performance
+      - info-message-template.adoc references hardware if present
+    current_state: red
+    test_count: 5
+
+  model_hardware_verification:
+    description: Models are correctly attributed to hardware
+    pass_criteria:
+      - All models in common.yaml are in MAAS catalog
+      - Each model has hardware attribution (cpu/gpu, xeon/gaudi)
+      - No models claimed as Xeon 6 that actually run on GPU
+      - No models claimed as Gaudi that actually run on CPU
+      - Model-to-hardware mapping consistent between description and config
+    current_state: red
+    test_count: 6
+
+  xeon6_verification:
+    description: CPU inference models actually route through Xeon 6
+    pass_criteria:
+      - Models marked cpu/xeon in MAAS catalog
+      - Source code references LITELLM_API_BASE (not local inference)
+      - No local model weights in repo
+      - Cost data references MAAS pricing (not zero)
+    current_state: red
+    test_count: 4
+
+  partnership_messaging:
+    description: Three-pillar narrative present where applicable
+    pass_criteria:
+      - Intel role mentioned (hardware, inferencing, acceleration)
+      - Red Hat role mentioned (platform, OpenShift, enterprise)
+      - IBM/Kagenti role mentioned if using agentic patterns
+      - Messaging consistent across description, showroom, catalog
+    current_state: red
+    test_count: 5
+
+  report_generation:
+    description: Produces actionable audit report
+    pass_criteria:
+      - Per-check pass/fail with specific findings
+      - Severity levels (missing, weak, strong)
+      - Suggested copy for missing branding
+      - Receipt saved to test-receipts/
+    current_state: red
+    test_count: 4
+
+promotion_gate:
+  total_tests: 36
+  status: RED

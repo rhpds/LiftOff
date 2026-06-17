@@ -1,0 +1,169 @@
+id: onboard
+version: v0.1.0
+component: onboard-skill
+description: >
+  EDD rubric for the /onboard partner demo self-service pipeline.
+  5-phase guided workflow with LLM classification and validation.
+  Implements Signal -> Decision -> Execute -> Validate -> Learn loop.
+
+theoretical_grounding:
+  - LLM classification reduces false-positive security findings
+  - AgnosticV config validation catches over/under-provisioning before deployment
+  - Feedback to Launchpad improves future tier recommendations
+
+evaluation_dimensions:
+  input_handling:
+    description: Parse and validate repo path or GitHub URL
+    pass_criteria:
+      - Local path validated (exists, is directory)
+      - GitHub URL cloned to temp directory
+      - Invalid path returns clear error
+      - Non-git directory returns warning with continue option
+      - Path validated against shell injection regex
+      - Bare repo name resolved relative to ~/Documents
+      - Whitespace in path handled
+    current_state: red
+    test_count: 7
+
+  phase1_scan:
+    description: NovaScan + DarkScope parallel scanning
+    pass_criteria:
+      - NovaScan scan + recommend_tier produces tier/resources/models
+      - DarkScope scan produces grade + findings
+      - Both run in parallel
+      - Results presented as combined report
+      - Blockers flagged (critical security, unsupported infra)
+      - NovaScan failure does not block DarkScope
+      - DarkScope failure does not block NovaScan
+      - Scan results structured as dicts for downstream phases
+      - Cost analysis included from NovaScan planner
+      - Continue gate between Phase 1 and Phase 2
+    current_state: red
+    test_count: 10
+
+  phase2_llm_classify:
+    description: LLM classifies findings as auto-fixable vs needs-human
+    pass_criteria:
+      - Each critical/high finding passed to LLM for classification
+      - Prompt template loaded from prompts/onboard-classify.yaml
+      - LLM classifies as auto_fixable, needs_human, or false_positive
+      - False positives skipped with explanation
+      - Auto-fixable findings presented with proposed edit
+      - LLM unavailable = fallback to severity-based filtering
+      - Classification confidence score included
+      - Code context (surrounding lines) sent with finding
+      - Only critical/high severity findings classified
+      - Batch classification efficient (not one call per finding)
+    current_state: red
+    test_count: 10
+
+  phase2_remediate:
+    description: Apply fixes for auto-fixable findings
+    pass_criteria:
+      - Code-level fixes proposed for auto-fixable findings
+      - User confirmation per fix (apply/skip/skip-all)
+      - Re-scan after fixes verifies grade improvement
+      - No fixes needed = phase skipped cleanly
+      - Read-only findings reported but not auto-fixed
+      - Fix count and grade delta reported
+      - Original file backed up before fix
+      - Failed fix does not crash pipeline
+    current_state: red
+    test_count: 8
+
+  phase3_configure:
+    description: Generate and validate AgnosticV config
+    pass_criteria:
+      - generate_agnosticv() produces valid common.yaml
+      - Generated config structurally matches liftoff reference template
+      - User can adjust display name, category, tier, models, TTL
+      - Cost implications shown per tier choice
+      - write_agnosticv() writes to correct directory
+      - YAML output is valid and parseable
+      - Model selection shows available MAAS models
+      - Tier change recalculates resource quotas
+      - Config includes Keycloak, namespace, LiteLLM workloads
+      - Slug derived from repo name
+      - asset_uuid placeholder included
+      - Generated config includes showroom workload
+    current_state: red
+    test_count: 12
+
+  phase3_llm_validate:
+    description: LLM reviews generated AgnosticV config
+    pass_criteria:
+      - Generated config passed to LLM for review
+      - Prompt template loaded from prompts/onboard-validate.yaml
+      - LLM flags over-provisioning with reasoning
+      - LLM flags under-provisioning with reasoning
+      - LLM compares against reference template patterns
+      - Validation results shown to user before write
+      - LLM unavailable = structural validation only
+      - Validation includes resource ratio check
+    current_state: red
+    test_count: 8
+
+  phase4_scaffold:
+    description: Scaffold Showroom content structure
+    pass_criteria:
+      - Existing content/ directory detected and skipped
+      - Antora structure scaffolded correctly
+      - Phase is optional (user can skip)
+      - nav.adoc created with proper structure
+      - Index page created with lab metadata
+      - Scaffolded content follows Red Hat conventions
+    current_state: red
+    test_count: 6
+
+  phase5_publish:
+    description: Write files locally or create PR
+    pass_criteria:
+      - Local mode writes files without git operations
+      - PR mode creates branch, commits, runs gh pr create
+      - Preflight receipt generated as final verification
+      - PR body includes NovaScan tier + DarkScope grade + LLM assessment
+      - User chooses mode before execution
+      - PR targets correct AgnosticV repo
+      - Commit message follows convention
+      - Files list shown before commit
+    current_state: red
+    test_count: 8
+
+  launchpad_feedback:
+    description: Publish outcome to Launchpad for learning
+    pass_criteria:
+      - Onboard outcome published to Launchpad POST /callbacks/
+      - Event includes catalog_item_id, tier, models, security_grade
+      - Launchpad unreachable = warning logged, not failure
+      - Outcome tracked for future recommendation improvement
+    current_state: red
+    test_count: 4
+
+  end_to_end:
+    description: Full pipeline validation
+    pass_criteria:
+      - Full 5-phase pipeline completes on known good repo
+      - Generated common.yaml passes novascan validate
+      - Idempotent second run detects existing config
+      - LLM classification reduces false-positive proposals
+      - Pipeline recovers from mid-phase user cancel
+      - Final receipt captures all phase results
+    current_state: red
+    test_count: 6
+
+  graceful_degradation:
+    description: Handle missing dependencies and services
+    pass_criteria:
+      - NovaScan missing = clear error at Phase 1
+      - DarkScope missing = scan skipped, warning shown
+      - gh CLI missing = PR mode unavailable, local offered
+      - Showroom skill missing = scaffold simplified
+      - LLM unavailable = severity filtering + structural validation
+      - Launchpad unreachable = outcome saved locally
+    current_state: red
+    test_count: 6
+
+promotion_gate:
+  description: All dimensions stable green
+  total_tests: 85
+  status: RED

@@ -1,0 +1,58 @@
+id: lb2861-xeon6-alignment
+version: v0.1.0
+component: llm-d-showroom
+description: >
+  Xeon 6 model alignment rubric for LB2861 (Introducing LLM-d).
+  Reclassified from Tier 4 to Tier 1 — uses Llama-3.1-8B-FP8 (8B).
+  Demonstrates production distributed LLM inference within 8B budget.
+constraint: xeon6-only
+
+repos:
+  - name: llm-d-showroom
+    org: rhpds
+    role: showroom
+
+model_inventory:
+  - name: granite-3-2-8b-instruct
+    params_b: 8
+    xeon6: true
+    role: primary-inference
+    latency_threshold_ms: 3000
+    use_case: Distributed inference benchmarking (proxy for Llama-3.1-8B-FP8)
+
+evaluation_dimensions:
+  model_compliance:
+    description: All models ≤8B and on Xeon 6
+    pass_criteria:
+      - Llama-3.1-8B-FP8-dynamic resolves to 8B params
+      - No >8B model references in showroom content
+      - No local model weights
+    current_state: red
+    test_count: 3
+
+  inference_routing:
+    description: Inference via KServe/vLLM (not MAAS for this lab)
+    pass_criteria:
+      - Model served via KServe InferenceService
+      - No direct HuggingFace downloads at runtime
+    current_state: red
+    test_count: 2
+
+  live_inference:
+    description: MAAS responds with ≤8B model
+    pass_criteria:
+      - granite-3-2-8b-instruct responds via MAAS
+      - Response latency < 3000ms
+    current_state: red
+    test_count: 2
+
+  resource_budget:
+    description: Resource requests fit Xeon 6 capacity
+    pass_criteria:
+      - No GPU resource requests outside KServe context
+    current_state: red
+    test_count: 1
+
+promotion_gate:
+  total_tests: 8
+  status: RED
